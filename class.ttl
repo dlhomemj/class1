@@ -1,0 +1,166 @@
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix edu:  <http://example.org/reading-education#> .
+
+#################################################
+# Ontology Declaration
+#################################################
+
+edu:ReadingEducationOntology
+    rdf:type owl:Ontology ;
+    rdfs:label "독서교육 전략 온톨로지(초등)"@ko .
+
+#################################################
+# Classes
+#################################################
+
+edu:ReadingStrategy
+    rdf:type owl:Class ;
+    rdfs:label "독서 전략"@ko .
+
+edu:TextStructure
+    rdf:type owl:Class ;
+    rdfs:label "텍스트 구조"@ko .
+
+edu:TextType
+    rdf:type owl:Class ;
+    rdfs:label "텍스트 종류"@ko .
+
+edu:ReadingPurpose
+    rdf:type owl:Class ;
+    rdfs:label "읽기 목적"@ko .
+
+edu:ReadingProcess
+    rdf:type owl:Class ;
+    rdfs:label "읽기 과정"@ko .
+
+#################################################
+# Object Properties
+#################################################
+
+edu:appliesToStructure
+    rdf:type owl:ObjectProperty ;
+    rdfs:domain edu:ReadingStrategy ;
+    rdfs:range edu:TextStructure ;
+    rdfs:label "적용되는 텍스트 구조"@ko .
+
+edu:hasPurpose
+    rdf:type owl:ObjectProperty ;
+    rdfs:domain edu:ReadingStrategy ;
+    rdfs:range edu:ReadingPurpose ;
+    rdfs:label "독서 목적"@ko .
+
+edu:usedInProcess
+    rdf:type owl:ObjectProperty ;
+    rdfs:domain edu:ReadingStrategy ;
+    rdfs:range edu:ReadingProcess ;
+    rdfs:label "사용되는 읽기 과정"@ko .
+
+#################################################
+# Text Structures
+#################################################
+
+edu:Explanation
+    rdf:type edu:TextStructure ;
+    rdfs:label "설명"@ko .
+
+edu:ProblemSolution
+    rdf:type edu:TextStructure ;
+    rdfs:label "문제 해결"@ko .
+
+edu:CompareContrast
+    rdf:type edu:TextStructure ;
+    rdfs:label "비교·대조"@ko .
+
+edu:CauseEffect
+    rdf:type edu:TextStructure ;
+    rdfs:label "인과"@ko .
+
+edu:Narrative
+    rdf:type edu:TextStructure ;
+    rdfs:label "서사"@ko .
+
+#################################################
+# Text Types
+#################################################
+
+edu:FactText
+    rdf:type edu:TextType ;
+    rdfs:label "사실"@ko .
+
+edu:OpinionText
+    rdf:type edu:TextType ;
+    rdfs:label "주장"@ko .
+
+edu:EmotionalText
+    rdf:type edu:TextType ;
+    rdfs:label "감성"@ko .
+
+edu:SocialText
+    rdf:type edu:TextType ;
+    rdfs:label "친교"@ko .
+
+#################################################
+# Reading Purposes
+#################################################
+
+edu:ReadingForKnowledge
+    rdf:type edu:ReadingPurpose ;
+    rdfs:label "독서적 목적"@ko .
+
+edu:BuildingBackgroundKnowledge
+    rdf:type edu:ReadingPurpose ;
+    rdfs:label "사회·배경 지식 형성"@ko .
+
+edu:GeneratingQuestions
+    rdf:type edu:ReadingPurpose ;
+    rdfs:label "질문 생성"@ko .
+
+edu:Prediction
+    rdf:type edu:ReadingPurpose ;
+    rdfs:label "추론·예측"@ko .
+
+#################################################
+# Reading Processes
+#################################################
+
+edu:BeforeReading
+    rdf:type edu:ReadingProcess ;
+    rdfs:label "읽기 전"@ko .
+
+edu:DuringReading
+    rdf:type edu:ReadingProcess ;
+    rdfs:label "읽기 중"@ko .
+
+edu:AfterReading
+    rdf:type edu:ReadingProcess ;
+    rdfs:label "읽기 후"@ko .
+
+#################################################
+# Reading Strategies
+#################################################
+
+edu:PredictionStrategy
+    rdf:type edu:ReadingStrategy ;
+    rdfs:label "예측하며 읽기"@ko ;
+    edu:usedInProcess edu:BeforeReading ;
+    edu:hasPurpose edu:Prediction .
+
+edu:Brainstorming
+    rdf:type edu:ReadingStrategy ;
+    rdfs:label "브레인스토밍"@ko ;
+    edu:usedInProcess edu:BeforeReading ;
+    edu:hasPurpose edu:BuildingBackgroundKnowledge .
+
+edu:SQ3R
+    rdf:type edu:ReadingStrategy ;
+    rdfs:label "SQ3R"@ko ;
+    edu:usedInProcess edu:DuringReading ;
+    edu:hasPurpose edu:ReadingForKnowledge .
+
+edu:KWL
+    rdf:type edu:ReadingStrategy ;
+    rdfs:label "KWL"@ko ;
+    edu:usedInProcess edu:BeforeReading ;
+    edu:hasPurpose edu:GeneratingQuestions .

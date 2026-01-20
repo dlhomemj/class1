@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>독서교육 전략 온톨로지 시각화</title>
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Poppins:wght@600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --secondary-color: #818cf8;
+            --bg-color: #f3f4f6;
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --text-main: #1f2937;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(at 0% 0%, hsla(253, 16%, 7%, 1) 0, transparent 50%),
+                radial-gradient(at 50% 0%, hsla(225, 39%, 30%, 1) 0, transparent 50%),
+                radial-gradient(at 100% 0%, hsla(339, 49%, 30%, 1) 0, transparent 50%);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            margin: 0;
+            color: #ffffff;
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.8rem;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        h2 {
+            margin: 5px 0 0;
+            color: #e5e7eb;
+            font-size: 1rem;
+            font-weight: 400;
+        }
+
+        #container {
+            flex: 1;
+            display: flex;
+            gap: 20px;
+            height: calc(100% - 100px);
+        }
+
+        #network {
+            flex: 3;
+            background: var(--card-bg);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #legend {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 20px;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            padding: 8px;
+            border-radius: 8px;
+            background: white;
+            transition: transform 0.2s;
+        }
+
+        .legend-item:hover {
+            transform: translateX(5px);
+        }
+
+        .color-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 12px;
+            border: 2px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .legend-text {
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .details-panel {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px dashed #cbd5e1;
+        }
+
+        .details-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #111827;
+            margin-bottom: 10px;
+        }
+
+        .detail-content {
+            font-size: 0.95rem;
+            color: #4b5563;
+            line-height: 1.6;
+        }
+
+        /* Loading animation */
+        .loader {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.2rem;
+            color: #4f46e5;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            #container {
+                flex-direction: column;
+            }
+
+            #network {
+                height: 60%;
+            }
+
+            #legend {
+                height: 40%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>독서교육 전략 온톨로지</h1>
+        <h2>Reading Education Strategy Ontology</h2>
+    </header>
+
+    <div id="container">
+        <div id="network">
+            <div class="loader">Loading...</div>
+        </div>
+
+        <div id="legend">
+            <h3 style="margin-top: 0; color: #1f2937;">범례 (Legend)</h3>
+            <div id="legend-items">
+                <!-- Legend items will be injected here -->
+            </div>
+
+            <div class="details-panel">
+                <div class="details-title">상세 정보</div>
+                <div id="node-details" class="detail-content">
+                    노드를 클릭하면 상세 정보가 여기에 표시됩니다.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data parsed from class.ttl
+
+        // Colors
+        const colors = {
+            class: '#FFD700',       // Gold
+            textStructure: '#87CEFA', // LightSkyBlue
+            textType: '#90EE90',    // LightGreen
+            purpose: '#FFA07A',     // LightSalmon
+            process: '#D8BFD8',     // Thistle
+            strategy: '#FF69B4'     // HotPink
+        };
+
+        const groups = {
+            Class: { shape: 'box', color: '#6366f1', font: { color: 'white' } },
+            TextStructure: { shape: 'ellipse', color: '#38bdf8' },
+            TextType: { shape: 'ellipse', color: '#4ade80' },
+            ReadingPurpose: { shape: 'ellipse', color: '#fb923c' },
+            ReadingProcess: { shape: 'ellipse', color: '#f472b6' },
+            ReadingStrategy: { shape: 'box', color: '#a78bfa', font: { color: 'white' } }
+        };
+
+        // Nodes
+        const nodes = new vis.DataSet([
+            // Main Classes
+            { id: 'ReadingStrategy', label: '독서 전략\n(ReadingStrategy)', group: 'Class', title: 'Class: 독서 전략' },
+            { id: 'TextStructure', label: '텍스트 구조\n(TextStructure)', group: 'Class', title: 'Class: 텍스트 구조' },
+            { id: 'TextType', label: '텍스트 종류\n(TextType)', group: 'Class', title: 'Class: 텍스트 종류' },
+            { id: 'ReadingPurpose', label: '읽기 목적\n(ReadingPurpose)', group: 'Class', title: 'Class: 읽기 목적' },
+            { id: 'ReadingProcess', label: '읽기 과정\n(ReadingProcess)', group: 'Class', title: 'Class: 읽기 과정' },
+
+            // Text Structures
+            { id: 'Explanation', label: '설명', group: 'TextStructure', title: '설명 (Explanation)' },
+            { id: 'ProblemSolution', label: '문제 해결', group: 'TextStructure', title: '문제 해결 (ProblemSolution)' },
+            { id: 'CompareContrast', label: '비교·대조', group: 'TextStructure', title: '비교·대조 (CompareContrast)' },
+            { id: 'CauseEffect', label: '인과', group: 'TextStructure', title: '인과 (CauseEffect)' },
+            { id: 'Narrative', label: '서사', group: 'TextStructure', title: '서사 (Narrative)' },
+
+            // Text Types
+            { id: 'FactText', label: '사실', group: 'TextType', title: '사실 (FactText)' },
+            { id: 'OpinionText', label: '주장', group: 'TextType', title: '주장 (OpinionText)' },
+            { id: 'EmotionalText', label: '감성', group: 'TextType', title: '감성 (EmotionalText)' },
+            { id: 'SocialText', label: '친교', group: 'TextType', title: '친교 (SocialText)' },
+
+            // Reading Purposes
+            { id: 'ReadingForKnowledge', label: '독서적 목적', group: 'ReadingPurpose', title: '독서적 목적 (ReadingForKnowledge)' },
+            { id: 'BuildingBackgroundKnowledge', label: '사회·배경 지식 형성', group: 'ReadingPurpose', title: '사회·배경 지식 형성 (BuildingBackgroundKnowledge)' },
+            { id: 'GeneratingQuestions', label: '질문 생성', group: 'ReadingPurpose', title: '질문 생성 (GeneratingQuestions)' },
+            { id: 'Prediction', label: '추론·예측', group: 'ReadingPurpose', title: '추론·예측 (Prediction)' },
+
+            // Reading Processes
+            { id: 'BeforeReading', label: '읽기 전', group: 'ReadingProcess', title: '읽기 전 (BeforeReading)' },
+            { id: 'DuringReading', label: '읽기 중', group: 'ReadingProcess', title: '읽기 중 (DuringReading)' },
+            { id: 'AfterReading', label: '읽기 후', group: 'ReadingProcess', title: '읽기 후 (AfterReading)' },
+
+            // Reading Strategies (with properties)
+            { id: 'PredictionStrategy', label: '예측하며 읽기', group: 'ReadingStrategy', title: '예측하며 읽기 (PredictionStrategy)' },
+            { id: 'Brainstorming', label: '브레인스토밍', group: 'ReadingStrategy', title: '브레인스토밍 (Brainstorming)' },
+            { id: 'SQ3R', label: 'SQ3R', group: 'ReadingStrategy', title: 'SQ3R' },
+            { id: 'KWL', label: 'KWL', group: 'ReadingStrategy', title: 'KWL' }
+        ]);
+
+        // Edges
+        const edges = new vis.DataSet([
+            // rdf:type relationships (Instance -> Class)
+            { from: 'Explanation', to: 'TextStructure', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'ProblemSolution', to: 'TextStructure', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'CompareContrast', to: 'TextStructure', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'CauseEffect', to: 'TextStructure', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'Narrative', to: 'TextStructure', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+
+            { from: 'FactText', to: 'TextType', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'OpinionText', to: 'TextType', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'EmotionalText', to: 'TextType', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'SocialText', to: 'TextType', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+
+            { from: 'ReadingForKnowledge', to: 'ReadingPurpose', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'BuildingBackgroundKnowledge', to: 'ReadingPurpose', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'GeneratingQuestions', to: 'ReadingPurpose', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'Prediction', to: 'ReadingPurpose', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+
+            { from: 'BeforeReading', to: 'ReadingProcess', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'DuringReading', to: 'ReadingProcess', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'AfterReading', to: 'ReadingProcess', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+
+            { from: 'PredictionStrategy', to: 'ReadingStrategy', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'Brainstorming', to: 'ReadingStrategy', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'SQ3R', to: 'ReadingStrategy', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+            { from: 'KWL', to: 'ReadingStrategy', arrows: 'to', color: { color: '#ccc', opacity: 0.3 }, dashes: true },
+
+            // Strategy Properties
+            // PredictionStrategy: usedInProcess BeforeReading, hasPurpose Prediction
+            { from: 'PredictionStrategy', to: 'BeforeReading', label: 'usedInProcess', arrows: 'to', color: { color: 'red' }, font: { align: 'middle' } },
+            { from: 'PredictionStrategy', to: 'Prediction', label: 'hasPurpose', arrows: 'to', color: { color: 'blue' }, font: { align: 'middle' } },
+
+            // Brainstorming: usedInProcess BeforeReading, hasPurpose BuildingBackgroundKnowledge
+            { from: 'Brainstorming', to: 'BeforeReading', label: 'usedInProcess', arrows: 'to', color: { color: 'red' }, font: { align: 'middle' } },
+            { from: 'Brainstorming', to: 'BuildingBackgroundKnowledge', label: 'hasPurpose', arrows: 'to', color: { color: 'blue' }, font: { align: 'middle' } },
+
+            // SQ3R: usedInProcess DuringReading, hasPurpose ReadingForKnowledge
+            { from: 'SQ3R', to: 'DuringReading', label: 'usedInProcess', arrows: 'to', color: { color: 'red' }, font: { align: 'middle' } },
+            { from: 'SQ3R', to: 'ReadingForKnowledge', label: 'hasPurpose', arrows: 'to', color: { color: 'blue' }, font: { align: 'middle' } },
+
+            // KWL: usedInProcess BeforeReading, hasPurpose GeneratingQuestions
+            { from: 'KWL', to: 'BeforeReading', label: 'usedInProcess', arrows: 'to', color: { color: 'red' }, font: { align: 'middle' } },
+            { from: 'KWL', to: 'GeneratingQuestions', label: 'hasPurpose', arrows: 'to', color: { color: 'blue' }, font: { align: 'middle' } }
+        ]);
+
+        // Create a network
+        const container = document.getElementById('network');
+        const data = {
+            nodes: nodes,
+            edges: edges
+        };
+        const options = {
+            nodes: {
+                shape: 'dot',
+                size: 20,
+                font: {
+                    size: 14,
+                    face: 'Noto Sans KR'
+                },
+                shadow: true
+            },
+            edges: {
+                width: 2,
+                shadow: true
+            },
+            groups: groups,
+            physics: {
+                forceAtlas2Based: {
+                    gravitationalConstant: -26,
+                    centralGravity: 0.005,
+                    springLength: 230,
+                    springConstant: 0.18
+                },
+                maxVelocity: 146,
+                solver: 'forceAtlas2Based',
+                timestep: 0.35,
+                stabilization: { iterations: 150 }
+            }
+        };
+        const network = new vis.Network(container, data, options);
+
+        // Generate Legend
+        const legendContainer = document.getElementById('legend-items');
+        const legendData = [
+            { label: '메인 클래스 (Main Class)', color: groups.Class.color },
+            { label: '텍스트 구조 (Structure)', color: groups.TextStructure.color },
+            { label: '텍스트 종류 (Type)', color: groups.TextType.color },
+            { label: '읽기 목적 (Purpose)', color: groups.ReadingPurpose.color },
+            { label: '읽기 과정 (Process)', color: groups.ReadingProcess.color },
+            { label: '독서 전략 (Strategy)', color: groups.ReadingStrategy.color }
+        ];
+
+        legendData.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'legend-item';
+            div.innerHTML = `<div class="color-box" style="background-color: ${item.color}"></div><span class="legend-text">${item.label}</span>`;
+            legendContainer.appendChild(div);
+        });
+
+        // Event listener for node click
+        network.on("click", function (params) {
+            if (params.nodes.length > 0) {
+                const nodeId = params.nodes[0];
+                const node = nodes.get(nodeId);
+                const detailsDiv = document.getElementById('node-details');
+
+                let detailHtml = `<strong>이름:</strong> ${node.label.replace('\n', ' ')}<br>`;
+
+                // Find connected edges
+                const connectedEdges = edges.get().filter(e => e.from === nodeId);
+                if (connectedEdges.length > 0) {
+                    detailHtml += `<strong>관계 (Relationships):</strong><br>`;
+                    connectedEdges.forEach(e => {
+                        const targetNode = nodes.get(e.to);
+                        const relLabel = e.label || 'is a (유형)';
+                        detailHtml += `- ${relLabel} -> ${targetNode.label.replace('\n', ' ')}<br>`;
+                    });
+                } else {
+                    // Check if it is a target of relationships (e.g. for purposes/processes)
+                    const incomingEdges = edges.get().filter(e => e.to === nodeId);
+                    if (incomingEdges.length > 0) {
+                        detailHtml += `<strong>사용되는 곳 (Referenced By):</strong><br>`;
+                        incomingEdges.forEach(e => {
+                            const sourceNode = nodes.get(e.from);
+                            const relLabel = e.label || 'Type';
+                            detailHtml += `- ${sourceNode.label.replace('\n', ' ')} (${relLabel})<br>`;
+                        });
+                    }
+                }
+
+                detailsDiv.innerHTML = detailHtml;
+            }
+        });
+    </script>
+</body>
+
+</html>
